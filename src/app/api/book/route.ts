@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { combos } from "@/data/combos";
@@ -7,6 +7,8 @@ import { getSupabase } from "@/lib/supabase-server";
 import { getFreeSlots } from "@/lib/availability-db";
 import { applyPercent, pickDiscount } from "@/lib/discount";
 import { getHistory } from "@/lib/discount-db";
+import { clientIp } from "@/lib/customer";
+import { sendBookingMail } from "@/lib/mailer";
 
 export const dynamic = "force-dynamic";
 
@@ -33,12 +35,8 @@ function fail(status: number, code: string, message: string) {
   return NextResponse.json({ ok: false, code, error: message }, { status });
 }
 
-/** Gửi mail xác nhận (chưa tích hợp). Không ghi thông tin cá nhân vào log. */
-async function sendConfirmationEmail(code: string, hasEmail: boolean) {
-  if (!hasEmail) return;
-  // TODO: tích hợp Resend. Lỗi gửi mail không được làm hỏng việc đặt lịch.
-  console.log(`[email] cần gửi xác nhận cho lịch ${code}`);
-}
+/** Tối đa 5 lần đặt lịch / giờ / IP: chống chiếm hết giờ bằng nhiều số điện thoại khác nhau */
+const MAX_BOOKINGS_PER_IP_HOUR = 5;
 
 /* POST /api/book */
 export async function POST(req: NextRequest) {
@@ -56,6 +54,16 @@ export async function POST(req: NextRequest) {
     body = parsed.data;
   } catch {
     return fail(400, "BAD_REQUEST", "Dữ liệu gửi lên không hợp lệ.");
+  }
+
+  const ipKey = "book:" + clientIp(req);
+  const { count: ipCount } = await db
+    .from("admin_login_attempts")
+    .select("id", { count: "exact", head: true })
+    .eq("ip", ipKey)
+    .gt("attempted_at", new Date(Date.now() - 3600_000).toISOString());
+  if ((ipCount ?? 0) >= MAX_BOOKINGS_PER_IP_HOUR) {
+    return fail(429, "TOO_MANY", "Bạn đặt lịch quá nhiều lần, vui lòng thử lại sau hoặc nhắn Zalo cho tiệm.");
   }
 
   const combo = combos.find((c) => c.id === body.comboId);
@@ -135,7 +143,16 @@ export async function POST(req: NextRequest) {
       throw error;
     }
 
-    sendConfirmationEmail(code, !!body.email).catch(() => {});
+    await db.from("admin_login_attempts").insert({ ip: ipKey });
+    if (body.email) {
+      const email = body.email;
+      after(() =>
+        sendBookingMail(
+          { code, name: body.name, email, combo: combo.name, date: body.date.split("-").reverse().join("/"), time: body.time, price },
+          "confirmed"
+        )
+      );
+    }
 
     return NextResponse.json({ ok: true, bookingId: code, price, discount: label, message: "Đặt lịch thành công!" });
   } catch (err) {

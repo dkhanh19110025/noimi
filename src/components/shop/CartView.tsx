@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatPrice } from "@/data/combos";
+import { applyPercent, COUPONS } from "@/lib/discount";
 import { ProductTile } from "./ProductCard";
 import { useShop, type Product } from "./ShopProvider";
 
@@ -10,6 +11,7 @@ export default function CartView() {
   const { user, ready, cart, setQty, removeFromCart, clearCart } = useShop();
   const [products, setProducts] = useState<Product[] | null>(null);
   const [note, setNote] = useState("");
+  const [coupon, setCoupon] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ code: string; mailed: boolean } | null>(null);
@@ -35,6 +37,7 @@ export default function CartView() {
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 16 }}>
           <Link href="/ho-so" className="btn btn--blue interactive">📦 Xem đơn của tôi</Link>
           <Link href="/shopping" className="btn btn--white interactive">Mua thêm</Link>
+          <Link href="/dat-lich" className="btn btn--yellow interactive">📅 Đặt lịch nối mi</Link>
         </div>
       </div>
     );
@@ -46,6 +49,9 @@ export default function CartView() {
     .map(([id, qty]) => ({ p: products.find((x) => x.id === id), id, qty }))
     .filter((l): l is { p: Product; id: string; qty: number } => !!l.p);
   const total = lines.reduce((s, l) => s + l.p.price * l.qty, 0);
+  const key = coupon.trim().toUpperCase();
+  const percent = Object.hasOwn(COUPONS, key) ? COUPONS[key as keyof typeof COUPONS].percent : 0;
+  const payable = applyPercent(total, percent);
   const problem = lines.find((l) => l.p.stock < l.qty);
 
   if (lines.length === 0) {
@@ -64,7 +70,7 @@ export default function CartView() {
       const res = await fetch("/api/shop/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: lines.map((l) => ({ product_id: l.id, qty: l.qty })), note }),
+        body: JSON.stringify({ items: lines.map((l) => ({ product_id: l.id, qty: l.qty })), note, coupon }),
       });
       const json = await res.json().catch(() => null);
       if (res.ok) {
@@ -109,8 +115,14 @@ export default function CartView() {
           <span>Ghi chú (không bắt buộc)</span>
           <textarea className="form-input form-textarea" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
+        <label className="form-label" style={{ marginTop: 12 }}>
+          <span>Mã giảm giá (không bắt buộc)</span>
+          <input className="form-input" maxLength={20} value={coupon} onChange={(e) => setCoupon(e.target.value)} autoComplete="off" />
+        </label>
+        {key && !percent && <p className="muted">Mã chưa đúng, hệ thống sẽ báo lại khi đặt hàng.</p>}
+        {percent > 0 && <p className="muted">🎁 Mã {key}: giảm {formatPrice(total - payable)}</p>}
         <p className="summary-row" style={{ marginTop: 16, fontSize: "1.3rem" }}>
-          <span>Tổng cộng: </span><strong>{formatPrice(total)}</strong>
+          <span>Tổng cộng: </span><strong>{formatPrice(payable)}</strong>
         </p>
         <p className="muted">Chưa thanh toán online — bạn nhận hàng và trả tiền tại tiệm.</p>
         {error && <p className="form-error" role="alert" style={{ marginTop: 8 }}>{error}</p>}

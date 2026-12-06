@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { parseBudget, normalize, reply } from "../src/lib/chat-bot.ts";
 import { applyPercent, pickDiscount } from "../src/lib/discount.ts";
+import { tomorrowRangeVn, vnDateStr } from "../src/data/booking.ts";
 import { categoryOf } from "../src/lib/product-filter.ts";
 import { topSales } from "../src/lib/stats.ts";
 
@@ -45,6 +46,8 @@ for (const q of ["mua hàng ở đâu", "giỏ hàng", "đăng nhập", "hủy �
 const bundled = { ...ctx, services: [{ name: "Uốn mi", price: 150000 }, { name: "Uốn mi + Serum dưỡng mi", price: 240000, originalPrice: 270000 }] };
 assert.match(ask("combo nào rẻ", bundled).text, /tiết kiệm rẻ nhất: Uốn mi \+ Serum dưỡng mi — 240\.000đ \(bớt 30\.000đ\)/);
 assert.equal(ask("sau khi nối mi cần kiêng gì").links[0].href, "zalo");
+assert.match(ask("sau khi nối mi cần kiêng gì").text, /24 giờ đầu/);
+assert.match(ask("tẩy trang thế nào").text, /không dầu/);
 assert.match(ask("có mã giảm giá không").text, /LINHHUE: giảm 10%/);
 
 console.log("chat-bot: OK");
@@ -64,12 +67,19 @@ assert.equal(applyPercent(250000, 20), 200000);
 assert.equal(applyPercent(315000, 5), 299000);
 
 // Lọc loại sản phẩm và xếp hạng bán chạy
-assert.equal(categoryOf({ name: "Mạch ESP32" }), "Mạch");
-assert.equal(categoryOf({ name: "Màn hình LED" }), "Mạch");
-assert.equal(categoryOf({ name: "Cảm biến âm thanh" }), "Cảm biến");
-assert.equal(categoryOf({ name: "Bệ đỡ ESP32" }), "Phụ kiện");
+assert.equal(categoryOf({ name: "Mi nối Classic C-curl" }), "Mi nối");
+assert.equal(categoryOf({ name: "Keo nối mi siêu bám" }), "Keo & dung dịch");
+assert.equal(categoryOf({ name: "Dung dịch tẩy keo" }), "Keo & dung dịch");
+assert.equal(categoryOf({ name: "Nhíp gắp mi" }), "Dụng cụ");
+assert.equal(categoryOf({ name: "Miếng dán mi" }), "Dụng cụ");
 assert.deepEqual(
   topSales([{ name: "a", qty: 1, revenue: 10 }, { name: "b", qty: 2, revenue: 5 }, { name: "a", qty: 2, revenue: 20 }]),
   [{ name: "a", qty: 3, revenue: 30 }, { name: "b", qty: 2, revenue: 5 }]
 );
+// Nhắc lịch: "ngày mai" tính theo giờ Việt Nam (23:30 VN = 16:30 UTC vẫn là ngày hôm đó)
+const night = Date.parse("2026-12-06T16:30:00Z");
+const r = tomorrowRangeVn(night);
+assert.equal(vnDateStr(night), "2026-12-06");
+assert.equal(vnDateStr(r.from), "2026-12-07");
+assert.equal(r.to - r.from, 24 * 3600_000);
 console.log("discount, filter, stats: OK");

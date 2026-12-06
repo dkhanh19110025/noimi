@@ -706,8 +706,7 @@ export default function BookingWizard() {
           {/* Email notice */}
           {data.email && (
             <p className="muted" style={{ marginTop: 20 }}>
-              📧 Email xác nhận đã được gửi đến{" "}
-              <strong>{data.email}</strong> kèm link hủy / đổi lịch.
+              📧 Email xác nhận sẽ được gửi đến <strong>{data.email}</strong>, tiệm cũng nhắc lịch trước một ngày.
             </p>
           )}
 
@@ -735,6 +734,10 @@ export default function BookingWizard() {
               </button>
             </div>
           </section>
+
+          <div className="callout" style={{ marginTop: 20 }}>
+            🛍️ Chăm mi sau khi làm: xem <a href="/shopping" className="hl">mỹ phẩm nối mi</a> của tiệm.
+          </div>
 
           <p className="muted" style={{ marginTop: 16 }}>
             Chúng mình sẽ liên hệ xác nhận qua SĐT của bạn. 💕

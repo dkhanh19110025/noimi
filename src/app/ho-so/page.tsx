@@ -105,6 +105,10 @@ export default async function ProfilePage() {
                 ))}
               </ul>
               {o.note && <p className="muted">Ghi chú: {o.note}</p>}
+              {(() => {
+                const off = o.shop_order_items.reduce((s, i) => s + i.price * i.qty, 0) - o.total;
+                return off > 0 ? <p className="muted">Giảm giá: -{formatPrice(off)}</p> : null;
+              })()}
               <p style={{ marginTop: 8 }}><strong>Tổng: {formatPrice(o.total)}</strong></p>
               {o.status !== "placed" && <div style={{ marginTop: 12 }}><ReorderButton items={o.shop_order_items} /></div>}
               {o.status === "placed" && <div style={{ marginTop: 12 }}><CancelOrderButton id={o.id} code={o.code} /></div>}

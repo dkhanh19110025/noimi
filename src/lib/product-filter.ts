@@ -1,4 +1,4 @@
-export const CATEGORIES = ["Mạch", "Cảm biến", "Phụ kiện"] as const;
+export const CATEGORIES = ["Mi nối", "Keo & dung dịch", "Dụng cụ"] as const;
 
 export const PRICE_RANGES = [
   { id: "low", label: "Dưới 100k", match: (p: number) => p < 100_000 },
@@ -9,6 +9,6 @@ export const PRICE_RANGES = [
 // shortcut: suy loại từ tên; khi sản phẩm nhiều và đoán sai thì thêm cột "category" trong admin.
 export function categoryOf(p: { name: string }): (typeof CATEGORIES)[number] {
   const name = p.name.toLowerCase().normalize("NFC");
-  if (name.startsWith("cảm biến")) return "Cảm biến";
-  return /^(mạch|màn hình)/.test(name) ? "Mạch" : "Phụ kiện";
+  if (/^(keo|dung dịch|gel|serum|tẩy|nước)/.test(name)) return "Keo & dung dịch";
+  return /^(mi|lông mi)(\s|$)/.test(name) ? "Mi nối" : "Dụng cụ";
 }

@@ -87,16 +87,23 @@ export function reply(message: string, ctx: BotContext): BotReply {
     };
   }
 
-  if (has(t, "sau khi", "sau noi", "sau uon", "sau lam", "kieng", "giu mi", "cham soc mi", "cach cham soc")) {
+  if (has(t, "sau khi", "sau noi", "sau uon", "sau lam", "kieng", "giu mi", "cham soc mi", "cach cham soc", "tay trang", "rua mat")) {
     return {
-      text: "🌿 Cách chăm sóc sau khi làm mi, bạn nhắn Zalo để tiệm hướng dẫn nhé.",
+      text: [
+        "🌿 Chăm sóc mi sau khi làm:",
+        "• 24 giờ đầu: tránh nước, hơi nóng, xông hơi",
+        "• Không dụi mắt, không kéo mi",
+        "• Chải mi nhẹ mỗi ngày bằng chổi sạch",
+        "• Tẩy trang bằng nước tẩy không dầu",
+        "Cần hướng dẫn riêng cho mi của bạn thì nhắn Zalo cho tiệm nhé.",
+      ].join("\n"),
       links: [ZALO_LINK],
     };
   }
   if (has(t, "giam gia", "ma giam", "khuyen mai", "uu dai", "tich diem", "voucher")) {
     return {
       text: [
-        ...Object.entries(COUPONS).map(([code, c]) => `• Mã ${code}: giảm ${c.percent}% khi đặt bất kỳ combo nào`),
+        ...Object.entries(COUPONS).map(([code, c]) => `• Mã ${code}: giảm ${c.percent}% khi đặt bất kỳ combo nào hoặc mua hàng ở Shopping`),
         `• Tích điểm: đủ ${LOYALTY.every} lần làm xong, lần kế tiếp giảm ${LOYALTY.percent}% (tự trừ khi đặt lịch)`,
         "Mỗi lần chỉ áp dụng một ưu đãi cao nhất.",
       ].join("\n"),

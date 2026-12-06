@@ -64,6 +64,12 @@ export function vnIso(dateStr: string, time: string): string {
   return `${dateStr}T${time}:00+07:00`;
 }
 
+/** Khoảng [from, to) của ngày mai theo giờ Việt Nam (epoch ms) */
+export function tomorrowRangeVn(nowMs: number): { from: number; to: number } {
+  const from = vnInstant(vnDateStr(nowMs)) + 24 * 3600_000;
+  return { from, to: from + 24 * 3600_000 };
+}
+
 export function isValidDateStr(s: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(vnInstant(s));
 }
